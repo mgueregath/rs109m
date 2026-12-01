@@ -334,21 +334,29 @@ if __name__ == "__main__":
                 exit(1)
 
             password_prepared = (password.encode() + password_default.encode())[:password_maxlen]
-            auth_cmd = bytes([0x59, 0x01, 0x42, password_maxlen]) + password_prepared
+            auth_tail = bytes([0x42, password_maxlen]) + password_prepared
         else:
             # This seems to work even with a password set
-            auth_cmd = bytes([0x59, 0x01, 0x42, 0x00])
+            auth_tail = bytes([0x42, 0x00])
 
-        r = serial_cmd(ser, auth_cmd, b'\x95\x20')
-        if r is None and args.password != None:
-            # zero-length password seems to work even with a password set on some devices
-            r = serial_cmd(ser, bytes([0x59, 0x01, 0x42, 0x00]), b'\x95\x20')
-        if r is None:
+        # Command header byte: 0x59 on older units, 0x28 on newer ones (seen with the
+        # RS-109MN V1.03 configuration software). Try the newer one first, then the old one.
+        hdr = None
+        for h in (0x28, 0x59):
+            r = serial_cmd(ser, bytes([h, 0x01]) + auth_tail, b'\x95\x20')
+            if r is None and args.password != None:
+                # zero-length password seems to work even with a password set on some devices
+                r = serial_cmd(ser, bytes([h, 0x01, 0x42, 0x00]), b'\x95\x20')
+            if r is not None:
+                hdr = h
+                break
+        if hdr is None:
             print('Could not initialize with password.')
             exit(1)
+        print('Command header: 0x%02x' % hdr)
 
         if args.clearpass:
-            r = serial_cmd(ser, bytes([0x59, 0x02, 0x42, password_maxlen]) + password_prepared, b'\x95\x20')
+            r = serial_cmd(ser, bytes([hdr, 0x02, 0x42, password_maxlen]) + password_prepared, b'\x95\x20')
             if r is None:
                 print('Clear password failed.')
                 exit(1)
@@ -361,7 +369,7 @@ if __name__ == "__main__":
                 print("New password: incorrect format, should match [0-9]{1,"+str(password_maxlen)+"}")
                 exit(1)
             newpass_prepared = (newpass.encode() + password_default.encode())[:password_maxlen]
-            r = serial_cmd(ser, bytes([0x59, 0x03, 0x42, password_maxlen]) + password_prepared + newpass_prepared, b'\x95\x20')
+            r = serial_cmd(ser, bytes([hdr, 0x03, 0x42, password_maxlen]) + password_prepared + newpass_prepared, b'\x95\x20')
             if r is None:
                 print('Set password failed.')
                 exit(1)

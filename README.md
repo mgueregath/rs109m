@@ -118,6 +118,33 @@ Different buoy variants encode battery status differently:
 
 Battery voltage is measured via a voltage divider (43k/56k or 47k/56k - can not measure exactly due to small part size) on PB1 (pin 19) of the STM32F103.
 
+### Older and newer firmware: command header byte
+
+Newer units are configured with the "RS-109MN" software (V1.03, 2025). They do not accept the original init
+sequence: the buoy answers the ASCII string `ER` (`45 52`) instead of `95 20`, and never accepts a configuration.
+
+The only difference found is the first byte of the init and password commands, which is `0x28` on the newer
+firmware instead of `0x59`. Everything else (default password `000000`, reply codes, read/write commands,
+config layout) is unchanged:
+
+| command                    | older firmware                  | newer firmware                  | reply       |
+|----------------------------|---------------------------------|---------------------------------|-------------|
+| init / login               | `59 01 42 06 <password>`        | `28 01 42 06 <password>`        | `95 20`     |
+| clear password             | `59 02 42 06 <password>`        | `28 02 42 06 <password>` (*)    | `95 20`     |
+| set password               | `59 03 42 06 <old><new>`        | `28 03 42 06 <old><new>` (*)    | `95 20`     |
+| read config                | `51 40`                         | `51 40`                         | `25 40 <64 bytes>` |
+| write config               | `55 40 <64 bytes>`              | `55 40 <64 bytes>`              | `75 40`     |
+
+`<password>` is 6 ASCII digits. A zero-length init (`<hdr> 01 42 00`) was accepted by the newer firmware, too.
+(*) taken from the strings of the manufacturer's software, not tested on a device.
+
+`rs109m.py` tries the `0x28` header first and falls back to `0x59`, so it works with both firmware variants.
+It prints which header was accepted (`Command header: 0x28`).
+
+After power-up the buoy only accepts the init sequence for roughly the first 90 seconds. Later it goes to power
+save and does not answer at all. If you get `Could not initialize with password.` switch the buoy off and on and
+run the tool again right away.
+
 ## Hardware
 
 Buoy is built around Si4463 radio.
