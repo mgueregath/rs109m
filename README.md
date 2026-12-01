@@ -1,6 +1,65 @@
-# RS-109M AIS Net Locator AIS buoy
+# RS-109M AIS Net Locator – configuration tools
 
-This repo is contains a [config tool](rs109m.py) and some info about the [RS-109M](https://opcenter.de/pub/Boot/RS_109M_manual.pdf) Net Locator AIS buoy.
+Tools and documentation to configure the [RS-109M](https://opcenter.de/pub/Boot/RS_109M_manual.pdf) "Net Locator" AIS buoy
+(name, MMSI, transmit interval, ship type, call sign, dimensions) **for both the original firmware and the newer units**
+that ship with the "RS-109MN" configuration software.
+
+> **New units rejecting the old tool?** If your buoy answers `ER` and the original `rs109m.py` reports
+> `Could not initialize with password`, you have the newer firmware. This fork supports it, see
+> [Older and newer firmware](#older-and-newer-firmware-command-header-byte).
+
+## Supported units
+
+| Buoy / configuration software                          | Command header | Status in this repo |
+|--------------------------------------------------------|----------------|---------------------|
+| Original RS-109M, "RS_10xM_SETTING" / "ST-109M" 1.7–1.9 | `0x59`         | supported (protocol documented by the original author) |
+| Newer RS-109M, "RS-109MN" software V1.03 (2025)        | `0x28`         | supported: init, read and write verified on a real unit |
+
+The command header is detected automatically: the tools try the newer one first and fall back to the older one.
+
+## Tools in this repo
+
+| Tool | What it is | State |
+|------|------------|-------|
+| [`rs109m.py`](rs109m.py) | Command line tool in Python 3 (needs `pyserial`) | verified on a new-firmware unit (read + write) |
+| [`app/`](app/) | Desktop app (Wails 3, Go + Svelte) with a guided workflow and a log of configured buoys | the protocol layer is unit-tested against a simulated buoy; hardware validation in progress |
+| [`app/cmd/rs109cli`](app/cmd/rs109cli) | Single-file command line tool in Go, same core as the app | same as the app |
+
+### Desktop app
+
+A friendlier alternative to the manufacturer's Windows program:
+
+* **Configure first, power-cycle later.** Fill in the form, press *Write*, and the app waits for you to switch the buoy
+  off and on. It then connects, reads, writes and verifies inside the ~90 s window in which the buoy accepts commands,
+  so you no longer race against the clock.
+* **Automatic detection** of the serial adapter, of the firmware generation (`0x28` / `0x59`) and of a password, with
+  error messages that say what to check (busy port, adapter unplugged, buoy asleep, wrong password, ...).
+* **Only what you change is written.** The current configuration is read first and just the modified fields are
+  applied on top of it, so unknown bits and battery readings are never clobbered.
+* **Registry of configured buoys**: every write is logged (before/after values, firmware generation, verification
+  result, free-text note) in `%AppData%\rs109m\registry.json`, grouped per MMSI, searchable and exportable to CSV.
+* **Batch mode**: after a successful write, *Next buoy* keeps the same settings and bumps the number in the name
+  (`AFRICA-01` → `AFRICA-02`).
+* Spanish and English interface.
+
+Build (Windows needs the WebView2 runtime, included in Windows 11):
+
+```
+# requirements: Go >= 1.25, Node.js, and the Wails 3 CLI (go install github.com/wailsapp/wails/v3/cmd/wails3@latest)
+cd app
+wails3 build          # -> app/bin/rs109m-app.exe
+go test ./internal/...
+```
+
+Command line tool in Go (no Python needed), it waits until you power-cycle the buoy:
+
+```
+go build -o rs109cli.exe ./cmd/rs109cli
+rs109cli -port COM3 read
+rs109cli -port COM3 write -name AFRICA-01
+```
+
+## About the buoy
 
 The device is sold by [Socotran](http://web.archive.org/web/20210806132018/https://socotran.com/products/fishing-net-tracker-locator-gps-marine-ais-netsonde-net-sonde-for-boating-rs-109m) and is also available on Ali\*xpress and e\*ay. In the UK, it is also sold by [East Anglian Radio](http://web.archive.org/web/20210806152420/https://www.eastanglianradio.com/rs-109-ais.html).
 

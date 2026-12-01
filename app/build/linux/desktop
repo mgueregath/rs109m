@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=My Product
+Comment=A rs109m-app application
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/rs109m-app.exe %u
+Terminal=false
+Type=Application
+Icon=rs109m-app.exe
+Categories=Utility;
+StartupWMClass=rs109m-app.exe
+
+ 
