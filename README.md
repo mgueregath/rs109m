@@ -22,8 +22,8 @@ The command header is detected automatically: the tools try the newer one first 
 | Tool | What it is | State |
 |------|------------|-------|
 | [`rs109m.py`](rs109m.py) | Command line tool in Python 3 (needs `pyserial`) | verified on a new-firmware unit (read + write) |
-| [`app/`](app/) | Desktop app (Wails 3, Go + Svelte) with a guided workflow and a log of configured buoys | the protocol layer is unit-tested against a simulated buoy; hardware validation in progress |
-| [`app/cmd/rs109cli`](app/cmd/rs109cli) | Single-file command line tool in Go, same core as the app | same as the app |
+| [`app/`](app/) | Desktop app (Wails 3, Go + Svelte) with a guided workflow and a log of configured buoys | verified on a new-firmware unit (read + write); the protocol layer is also unit-tested against a simulated buoy |
+| [`app/cmd/rs109cli`](app/cmd/rs109cli) | Single-file command line tool in Go, same core as the app | same core as the app (verified through it); the command line front end itself is not yet tested on hardware |
 
 ### Desktop app (RS-109M Configurator)
 
