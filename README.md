@@ -25,9 +25,35 @@ The command header is detected automatically: the tools try the newer one first 
 | [`app/`](app/) | Desktop app (Wails 3, Go + Svelte) with a guided workflow and a log of configured buoys | the protocol layer is unit-tested against a simulated buoy; hardware validation in progress |
 | [`app/cmd/rs109cli`](app/cmd/rs109cli) | Single-file command line tool in Go, same core as the app | same as the app |
 
-### Desktop app
+### Desktop app (RS-109M Configurator)
 
-A friendlier alternative to the manufacturer's Windows program:
+A friendlier alternative to the manufacturer's Windows program, built with [Wails 3](https://v3.wails.io/) (Go
+backend, Svelte interface). Works with the old and the new firmware.
+
+[![RS-109M Configurator: configure tab](images/app_configure.png)](images/app_configure.png)
+
+#### How to use it
+
+1. Plug in the USB-serial adapter. The serial port is detected automatically (the CH340/CP210x/FTDI/PL2303 adapters
+   are listed first). Press **Read buoy** to load the current values, or just fill in the fields you want to set.
+2. Edit the form. Modified fields are highlighted, invalid values are flagged as you type, and the bottom bar counts
+   the pending changes. **Undo changes** goes back to what the buoy had.
+3. Press **Write to buoy**. A dialog tells you when to **switch the buoy off and on again**; the app waits, connects
+   inside the ~90 s power-up window, reads, writes, verifies and shows a before/after table.
+4. Open the **Registry** tab to see every buoy you configured. For the next buoy of a series press **Next buoy**.
+
+#### Interface tour
+
+| Area | What it does |
+|------|--------------|
+| **Connection** (left) | serial port selector with auto-detection, *Read buoy*, a short how-to, and an *Advanced* section for the access password (set / clear) |
+| **Form** (centre) | *Identification* (name, MMSI, call sign, ship type), *Transmission* (interval 30 s – 10 min), *Dimensions* (A/B/C/D with live length and beam) and *Unit data* (vendor id, model, serial). The name field suggests the next name of the series |
+| **Action bar** (bottom) | change counter, *Undo changes*, *Write to buoy* (disabled until there is a valid change) |
+| **Progress dialog** | Connect → Read → Write → Verify, elapsed time, attempts and what the buoy answers, with a plain-language explanation and a retry button when something fails |
+| **Registry tab** | *Devices* (one row per MMSI) and *History* (every operation with before/after details, firmware generation, verified flag and editable notes), search, filter and CSV export |
+| **ES / EN** (top right) | interface language |
+
+#### Features
 
 * **Configure first, power-cycle later.** Fill in the form, press *Write*, and the app waits for you to switch the buoy
   off and on. It then connects, reads, writes and verifies inside the ~90 s window in which the buoy accepts commands,
@@ -216,3 +242,13 @@ GPS module is ATGM332D with GPS and BDS/BeiDou support, but no GLONASS. It seems
 [Adrain Studer did also some investigations](https://mobile.twitter.com/AdiStuder/status/1380290819056304130) and posted a [pcb photo](http://web.archive.org/web/20210809180746/https://pbs.twimg.com/media/Ex3FZafUcAIMJLL?format=jpg&name=4096x4096).
 
 See [MAIANA AIS project](https://github.com/peterantypas/maiana) for a far more capable Open Source board.
+
+## License
+
+The code and documentation added in this fork (the desktop app and the Go command line tool under [`app/`](app/), the
+support for the newer firmware in `rs109m.py` and the README additions) are released under the [MIT License](LICENSE).
+
+This fork is based on [speters/rs109m](https://github.com/speters/rs109m), which does not declare a license. The
+material that comes from it (the original `rs109m.py` code, `logs/`, `images/`, `datasheets/` and the original
+documentation) is not covered by the MIT License above and stays under its author's rights. If you want to reuse
+those parts, ask the original author.

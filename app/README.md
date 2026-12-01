@@ -41,3 +41,7 @@ The registry lives in `<user config dir>/rs109m/registry.json` (`%AppData%\rs109
 
 `go test ./internal/...` covers the field encoding (round trips, bit preservation, validation), the protocol against
 a simulated buoy (old firmware, new firmware, silent, `ER`, password protected) and the registry (persistence, CSV).
+
+## License
+
+MIT, see [LICENSE](../LICENSE) and the license section of the [top-level README](../README.md#license).
